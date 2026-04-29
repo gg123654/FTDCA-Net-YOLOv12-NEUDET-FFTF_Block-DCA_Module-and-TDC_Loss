@@ -9,6 +9,8 @@ param(
   [switch]$Mirror,
   # If set, tries to skip large training outputs / model artifacts.
   [switch]$SkipLarge
+  # Force TLS version for HTTPS clone/push on Windows (e.g., tlsv1.2).
+  [string]$GitSslVersion = "tlsv1.2"
 )
 
 Set-StrictMode -Version Latest
@@ -44,7 +46,7 @@ try {
   # Clone remote repo into temp directory
   $cloneDir = Join-Path $tempDir "repo"
   Write-Host "Cloning to: $cloneDir"
-  & git clone --depth 1 $RepoUrl $cloneDir | Out-Null
+  & git -c ("http.sslVersion={0}" -f $GitSslVersion) clone --depth 1 $RepoUrl $cloneDir | Out-Null
 
   # Create/switch to target branch locally
   Write-Host "Checking out branch: $Branch"
@@ -66,11 +68,14 @@ try {
   # Always avoid copying git metadata
   $robocopyArgs += "/XD" ".git"
 
+  # Always avoid copying common model/weight artifacts to prevent GitHub size-limit rejections.
+  $robocopyArgs += "/XF" "*.pt" "*.pth" "*.onnx" "*.engine" "*.tflite"
+
   if ($SkipLarge) {
     # Common heavy folders/artifacts for YOLO training
     $robocopyArgs += "/XD" "runs" "__pycache__" ".venv" "venv" ".idea"
     # Common large model artifacts
-    $robocopyArgs += "/XF" "*.pt" "*.pth" "*.onnx" "*.engine" "*.tflite" "*.zip"
+    $robocopyArgs += "/XF" "*.zip"
   }
 
   Write-Host "Copying files (robocopy)..."
@@ -92,7 +97,7 @@ try {
   & git -C $cloneDir commit -m $commitMsg | Out-Null
 
   Write-Host "Pushing..."
-  & git -C $cloneDir push -u origin $Branch | Out-Null
+  & git -c ("http.sslVersion={0}" -f $GitSslVersion) -C $cloneDir push -u origin $Branch | Out-Null
 
   Write-Host "Done."
 } finally {

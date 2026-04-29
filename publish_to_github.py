@@ -34,10 +34,22 @@ def should_skip_rel(rel: str, skip_large: bool) -> bool:
     if rel.startswith(".git/") or rel == ".git":
         return True
 
+    # Always skip common model/weight artifacts to avoid GitHub size limits.
+    always_skip_globs = [
+        "*.pt",
+        "*.pth",
+        "*.onnx",
+        "*.engine",
+        "*.tflite",
+    ]
+    for g in always_skip_globs:
+        if fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(Path(rel).name, g):
+            return True
+
     if not skip_large:
         return False
 
-    # Training artifacts / common large folders.
+    # Training artifacts / common large folders (optional).
     skip_dirs = {
         "runs",
         "__pycache__",
@@ -49,16 +61,9 @@ def should_skip_rel(rel: str, skip_large: bool) -> bool:
     if parts and parts[0] in skip_dirs:
         return True
 
-    # Common heavy model artifacts.
-    skip_globs = [
-        "*.pt",
-        "*.pth",
-        "*.onnx",
-        "*.engine",
-        "*.tflite",
-        "*.zip",
-    ]
-    for g in skip_globs:
+    # Additional large archives (optional).
+    optional_skip_globs = ["*.zip"]
+    for g in optional_skip_globs:
         if fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(Path(rel).name, g):
             return True
 
@@ -149,6 +154,23 @@ def main():
         default="noreply@users.noreply.github.com",
         help="Fallback git author email if user.email is not configured.",
     )
+    parser.add_argument(
+        "--git-ssl-version",
+        default="tlsv1.2",
+        help="Force TLS version for HTTPS clone/push on Windows (e.g., tlsv1.2).",
+    )
+    parser.add_argument(
+        "--clone-retries",
+        type=int,
+        default=5,
+        help="Retry count for git clone on transient network/TLS errors.",
+    )
+    parser.add_argument(
+        "--clone-retry-delay-sec",
+        type=int,
+        default=5,
+        help="Delay (seconds) between clone retries.",
+    )
 
     args = parser.parse_args()
 
@@ -172,7 +194,38 @@ def main():
         print(f"[info] Repo:   {repo_url}")
         print(f"[info] Branch: {branch}")
 
-        run(["git", "clone", "--depth", "1", repo_url, str(clone_dir)])
+        # Clone with retries: schannel/TLS handshake failures are often transient.
+        last_err = None
+        for attempt in range(1, max(1, args.clone_retries) + 1):
+            try:
+                if clone_dir.exists():
+                    shutil.rmtree(clone_dir, ignore_errors=True)
+                run([
+                    "git",
+                    "-c",
+                    f"http.sslVersion={args.git_ssl_version}",
+                    "clone",
+                    "--depth",
+                    "1",
+                    repo_url,
+                    str(clone_dir),
+                ])
+                last_err = None
+                break
+            except RuntimeError as e:
+                last_err = e
+                msg = str(e).lower()
+                # Only retry on likely transient TLS/network failures.
+                if ("schannel" in msg) or ("tls" in msg) or ("handshake" in msg):
+                    if attempt < args.clone_retries:
+                        print(f"[warn] clone failed (attempt {attempt}/{args.clone_retries}); retrying after delay...")
+                        import time
+
+                        time.sleep(max(1, args.clone_retry_delay_sec))
+                        continue
+                raise
+        if last_err is not None:
+            raise last_err
         run(["git", "-C", str(clone_dir), "checkout", "-B", branch])
 
         if args.mirror:
@@ -219,7 +272,17 @@ def main():
 
         commit_msg = f"Update YOLOv12-NEUDET code ({__import__('datetime').datetime.now().strftime('%Y-%m-%d %H:%M:%S')})"
         run(["git", "-C", str(clone_dir), "commit", "-m", commit_msg])
-        run(["git", "-C", str(clone_dir), "push", "-u", "origin", branch])
+        run([
+            "git",
+            "-c",
+            f"http.sslVersion={args.git_ssl_version}",
+            "-C",
+            str(clone_dir),
+            "push",
+            "-u",
+            "origin",
+            branch,
+        ])
         print("[done] Push complete.")
     finally:
         print("[info] Cleaning temp directory...")
