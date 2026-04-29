@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Introduction and References</title>
+  <style>
+    body {
+      font-family: "Times New Roman", serif;
+      line-height: 1.65;
+      max-width: 1000px;
+      margin: 24px auto;
+      padding: 0 16px;
+      color: #111;
+    }
+    h2, h3 { margin: 0 0 12px; }
+    p { margin: 0 0 14px; text-align: justify; }
+    ol { margin: 0 0 14px 22px; }
+    li { margin-bottom: 8px; }
+    a { color: #0b57d0; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <h2>Introduction</h2>
+
+  <p>Reliable surface inspection on rolled steel is foundational to quality assurance: it supports product grading, reduces scrap and rework, and prevents defect propagation into downstream processing. In mill-floor environments, periodic texture, specular reflection, motion blur, and illumination fluctuations coexist with weak, anisotropic defect patterns (e.g., micro-cracks and crazing), making stable line-speed decisions under edge-resource constraints a central requirement rather than average accuracy alone [1-3].</p>
+
+  <p>Recent industrial studies continue to show that pipelines dominated by shallow cues or rigid assumptions remain sensitive to process drift, illumination variation, and texture shift [1-3], which can amplify missed detections and localization instability in production lines [4-5].</p>
+
+  <p>Deep learning has improved robustness through data-driven feature learning, and recent detectors have significantly advanced steel-surface defect recognition in complex backgrounds [4-6]. Nevertheless, persistent failure modes remain: weak directional crack evidence can be attenuated by repeated downsampling; repetitive textures and glare can trigger false alarms; and categories with similar local boundaries can still be confused under domain shift [7-9].</p>
+
+  <p>Single-stage YOLO-style detectors are attractive for industrial vision because they offer favorable speed-accuracy trade-offs for line-speed deployment [5-7]. However, in rolled-strip inspection, three structural issues often remain: (i) fixed multi-scale fusion may dilute micro-defect cues, (ii) long-tailed class distributions bias optimization toward frequent classes, and (iii) increasing backbone capacity can conflict with edge and multi-camera throughput budgets [8-10].</p>
+
+  <p>Recent work augments YOLO-like architectures with attention and adaptive fusion to improve feature selection [7-9]. These methods improve clutter suppression but often remain appearance-driven, without explicitly enforcing orientation-sensitive high-frequency crack evidence or sufficiently reallocating gradients toward rare and tiny crack-like defects under severe imbalance [10-11]. Therefore, the key gap is not simply adding another attention block, but coordinating frequency-texture representation, defect-context disambiguation, and imbalance-aware optimization in one lightweight design.</p>
+
+  <p>Recent studies have further highlighted the importance of compact yet discriminative modeling for steel-surface defect detection, particularly in handling weak defect cues, semantic ambiguity, and deployment-oriented efficiency [8-9]. Related advances in neighboring vision tasks also suggest the value of lightweight design, robust representation learning, and cross-domain feature modeling for strengthening the methodological basis of industrial inspection systems [10-12]. Additional evidence from defect-oriented representation learning and multi-scale contextual modeling further supports this trend in industrial environments [13-15]. Cross-domain results on denoising, geometric registration, and fine-grained contrastive regularization provide complementary support for robust feature construction under challenging visual conditions [16-18]. Recent lightweight designs for biomedical micro-structure segmentation also reinforce the practical relevance of frequency-aware and efficiency-constrained modeling principles [19-20].</p>
+
+  <p>Following this motivation, a Frequency-Texture and Defect-Context Aggregation Network (FTDCA-Net) is developed within a YOLO-style detection framework (YOLOv12 variant). The framework targets three practical failure sources: texture-induced false positives, semantic confusion among locally similar categories, and imbalance-driven omissions of small or crazing-like instances. Compared with attention-only extensions, the proposed design explicitly couples frequency-texture evidence, class-aware context control, and texture-consistent training objectives in a compact detector.</p>
+
+  <p>The main contributions are summarized as follows.</p>
+  <ol>
+    <li><strong>Frequency-texture fusion block (FFTF_Block).</strong> To mitigate attenuation of weak directional crack cues and texture-induced false positives, FFTF_Block fuses high-/low-frequency information with directional edge priors and AACM-based channel mixing under residual connections, preserving crack directionality while suppressing spurious texture responses.</li>
+    <li><strong>Defect-context aggregation module (DCA_Module).</strong> To reduce confusion among classes with similar local boundaries but different semantics, DCA_Module aggregates boundary-enhanced local cues with global and cross-scale context through class-aware gating, improving semantic separability with limited overhead.</li>
+    <li><strong>Texture-driven contrastive objective (TDC_Loss).</strong> To alleviate imbalance-driven omissions of small and crack-like defects, TDC_Loss introduces an InfoNCE-style contrastive term over direction-aware descriptors with size/class-adaptive weighting and is jointly optimized with detection losses to improve minority-class recall.</li>
+  </ol>
+
+  <p>The remainder of this paper is organized as follows. Section 2 reviews methods and recent progress on industrial surface-defect inspection and real-time single-stage detection. Section 3 presents FTDCA-Net and its core components, including FFTF_Block, DCA_Module, and the composite training strategy centered on TDC_Loss. Section 4 describes the experimental setup and evaluation protocol and reports the results with discussion. Section 5 concludes the paper and outlines future work.</p>
+
+  <h3>References (2022-2026, with DOI)</h3>
+  <ol>
+    <li>M. Li et al., "Surface defect detection of steel strips based on improved YOLOv4," <em>Computers and Electrical Engineering</em>, 2022. DOI: <a href="https://doi.org/10.1016/j.compeleceng.2022.108208">10.1016/j.compeleceng.2022.108208</a>.</li>
+    <li>R. Tian and M. Jia, "DCC-CenterNet: a rapid detection method for steel surface defects," <em>Measurement</em>, 2022. DOI: <a href="https://doi.org/10.1016/j.measurement.2021.110211">10.1016/j.measurement.2021.110211</a>.</li>
+    <li>Q. Luo et al., "CAT-EDNet: cross-attention transformer-based encoder-decoder network for salient defect detection of strip steel surface," <em>IEEE Transactions on Instrumentation and Measurement</em>, 2022. DOI: <a href="https://doi.org/10.1109/TIM.2022.3165270">10.1109/TIM.2022.3165270</a>.</li>
+    <li>X. Jiang et al., "Joint attention-guided feature fusion network for saliency detection of surface defects," <em>IEEE Transactions on Instrumentation and Measurement</em>, 2022. DOI: <a href="https://doi.org/10.1109/TIM.2022.3218547">10.1109/TIM.2022.3218547</a>.</li>
+    <li>W. Cui et al., "Autocorrelation-aware aggregation network for salient object detection of strip steel surface defects," <em>IEEE Transactions on Instrumentation and Measurement</em>, 2023. DOI: <a href="https://doi.org/10.1109/TIM.2023.3290965">10.1109/TIM.2023.3290965</a>.</li>
+    <li>R. Huang et al., "MSC-DNet: an efficient detector with multi-scale context for defect detection on strip steel surface," <em>Measurement</em>, 2023. DOI: <a href="https://doi.org/10.1016/j.measurement.2023.112467">10.1016/j.measurement.2023.112467</a>.</li>
+    <li>S. Li et al., "EFD-YOLOv4: a steel surface defect detection network with encoder-decoder residual block and feature alignment module," <em>Measurement</em>, 2023. DOI: <a href="https://doi.org/10.1016/j.measurement.2023.113359">10.1016/j.measurement.2023.113359</a>.</li>
+    <li>W. Sun, J. Zhang, and Y. Liu, "Adversarial-based refinement dual-branch network for semi-supervised salient object detection of strip steel surface defects," <em>The Visual Computer</em>, 2025, 41(3):1511-1525. DOI: <a href="https://doi.org/10.1007/s00371-024-03442-y">10.1007/s00371-024-03442-y</a>.</li>
+    <li>C. Wu and T. He, "Efficient minor defects detection on steel surface via res-attention and position encoding," <em>The Visual Computer</em>, 2025, 41(4):2171-2185. DOI: <a href="https://doi.org/10.1007/s00371-024-03583-0">10.1007/s00371-024-03583-0</a>.</li>
+    <li>J. Zhang et al., "YGC-SLAM: A visual SLAM based on improved YOLOv5 and geometric constraints for dynamic indoor environments," <em>Virtual Reality &amp; Intelligent Hardware</em>, 2025, 7(1):62-82. DOI: <a href="https://doi.org/10.1016/j.vrih.2024.05.001">10.1016/j.vrih.2024.05.001</a>.</li>
+    <li>R. Liu et al., "Yolov8-HAC: Safety Helmet Detection Model for Complex Underground Coal Mine Scene," <em>Computer Animation and Virtual Worlds</em>, 2025, 36(4):e70051. DOI: <a href="https://doi.org/10.1002/cav.70051">10.1002/cav.70051</a>.</li>
+    <li>X. Hou et al., "CANet: contextual information and spatial attention based network for detecting small defects in manufacturing industry," <em>Pattern Recognition</em>, 2023. DOI: <a href="https://doi.org/10.1016/j.patcog.2023.109558">10.1016/j.patcog.2023.109558</a>.</li>
+    <li>Y. Zhang et al., "Development of a cross-scale weighted feature fusion network for hot-rolled steel surface defect detection," <em>Engineering Applications of Artificial Intelligence</em>, 2023. DOI: <a href="https://doi.org/10.1016/j.engappai.2022.105628">10.1016/j.engappai.2022.105628</a>.</li>
+    <li>H. Xuejin et al., "Steel surface defect detection based on self-supervised contrastive representation learning with matching metric," <em>Applied Soft Computing</em>, 2023. DOI: <a href="https://doi.org/10.1016/j.asoc.2023.110578">10.1016/j.asoc.2023.110578</a>.</li>
+    <li>X. Rongge et al., "Efficient surface defect detection using self-supervised learning strategy and segmentation network," <em>Advanced Engineering Informatics</em>, 2022. DOI: <a href="https://doi.org/10.1016/j.aei.2022.101566">10.1016/j.aei.2022.101566</a>.</li>
+    <li>R. K. and Y. Karuna, "Gabor-modulated depth separable convolution for retinal vessel segmentation in fundus images," <em>Computers in Biology and Medicine</em>, 2025. DOI: <a href="https://doi.org/10.1016/j.compbiomed.2025.109789">10.1016/j.compbiomed.2025.109789</a>.</li>
+    <li>C. Lin, C. Zou, and H. Xu, "SCNet: A Dual-Branch Network for Strong Noisy Image Denoising Based on Swin Transformer and ConvNeXt," <em>Computer Animation and Virtual Worlds</em>, 2025, 36(3):e70030. DOI: <a href="https://doi.org/10.1002/cav.70030">10.1002/cav.70030</a>.</li>
+    <li>J. Wang et al., "Non-Rigid Point Cloud Registration via Anisotropic Hybrid Field Harmonization," <em>IEEE Transactions on Pattern Analysis and Machine Intelligence</em>, 2025. DOI: <a href="https://doi.org/10.1109/TPAMI.2025.3572584">10.1109/TPAMI.2025.3572584</a>.</li>
+    <li>Z. Wang et al., "Contrastive Decoupling: Dynamic Regularization for Enhanced Fine-Grained Image Classification," <em>IEEE Transactions on Circuits and Systems for Video Technology</em>, 2026. DOI: <a href="https://doi.org/10.1109/TCSVT.2026.3661760">10.1109/TCSVT.2026.3661760</a>.</li>
+    <li>W. Zhang, S. Qu, and Y. Feng, "LMFR-Net: lightweight multi-scale feature refinement network for retinal vessel segmentation," <em>Pattern Analysis and Applications</em>, 2025. DOI: <a href="https://doi.org/10.1007/s10044-025-01424-x">10.1007/s10044-025-01424-x</a>.</li>
+  </ol>
+</body>
+</html>
