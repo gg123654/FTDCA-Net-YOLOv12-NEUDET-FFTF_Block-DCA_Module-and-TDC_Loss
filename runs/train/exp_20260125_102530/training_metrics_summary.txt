@@ -1,0 +1,22 @@
+--- 模型训练指标总结 ---
+
+模型: YOLOv8n
+类别: single-stage (单阶段)
+参数 (M): 0.00
+GFLOPS: 3255320
+
+总体性能指标:
+  mAP@0.5: 0.7656
+  mAP@0.75: 0.3979
+  mAP@0.5-0.95: 0.4119
+  精确率 (Precision): 0.7511
+  召回率 (Recall): 0.7038
+  F1 分数 (F1 Score): 0.7267
+
+各类别 mAP@0.5:
+  - Crazing: 0.1963
+  - Inclusion: 0.3997
+  - Patches: 0.5522
+  - Pitted_surface: 0.4372
+  - Rolled-in_scale: 0.2895
+  - Scratches: 0.5962
